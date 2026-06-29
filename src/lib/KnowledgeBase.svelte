@@ -3,20 +3,16 @@
   import type { SearchResult } from "./types";
 
   // Sortable columns. `value` extracts the cell text; `sort` the comparable key.
+  // `flag` marks a cell for the warning highlight; `title` adds a header tooltip.
   type Col = {
     key: string;
     label: string;
     num?: boolean;
+    title?: string;
     value: (r: SearchResult) => string;
     sort: (r: SearchResult) => string | number;
+    flag?: (r: SearchResult) => boolean;
   };
-  const COLS: Col[] = [
-    { key: "vendor", label: "Vendor", value: (r) => r.vendor_name, sort: (r) => r.vendor_name.toLowerCase() },
-    { key: "company", label: "Company", value: (r) => r.company, sort: (r) => r.company.toLowerCase() },
-    { key: "dept", label: "Department", value: (r) => `${r.dept_name} (${r.dept_id})`, sort: (r) => r.dept_name.toLowerCase() },
-    { key: "acct", label: "Account", value: (r) => `${r.acct_name} (${r.acct_id})`, sort: (r) => r.acct_name.toLowerCase() },
-    { key: "frequency", label: "Invoices", num: true, value: (r) => r.frequency.toLocaleString(), sort: (r) => r.frequency },
-  ];
 
   let term1 = $state("");
   let term2 = $state("");
@@ -29,6 +25,43 @@
   let sortKey = $state("frequency");
   let sortDir = $state<"asc" | "desc">("desc");
   let expanded = $state(new Set<string>());
+  let multiOnly = $state(false); // show only vendors split across multiple companies
+
+  // Per-vendor spread across the loaded results: which companies / how many
+  // codings each vendor is invoiced to. Built from the full result set so the
+  // counts reflect the vendor's true footprint, not the client-side filter.
+  const vendorStats = $derived.by(() => {
+    const m = new Map<string, { companies: Set<string>; codings: number; invoices: number }>();
+    for (const r of results) {
+      let s = m.get(r.vendor_name);
+      if (!s) {
+        s = { companies: new Set(), codings: 0, invoices: 0 };
+        m.set(r.vendor_name, s);
+      }
+      s.companies.add(r.company);
+      s.codings += 1;
+      s.invoices += r.frequency;
+    }
+    return m;
+  });
+
+  const companyCount = (r: SearchResult) => vendorStats.get(r.vendor_name)?.companies.size ?? 1;
+  const COLS: Col[] = [
+    { key: "vendor", label: "Vendor", value: (r) => r.vendor_name, sort: (r) => r.vendor_name.toLowerCase() },
+    {
+      key: "companies",
+      label: "Cos.",
+      num: true,
+      title: "Distinct companies this vendor's invoices are coded to. >1 is highlighted.",
+      value: (r) => String(companyCount(r)),
+      sort: (r) => companyCount(r),
+      flag: (r) => companyCount(r) > 1,
+    },
+    { key: "company", label: "Company", value: (r) => r.company, sort: (r) => r.company.toLowerCase() },
+    { key: "dept", label: "Department", value: (r) => `${r.dept_name} (${r.dept_id})`, sort: (r) => r.dept_name.toLowerCase() },
+    { key: "acct", label: "Account", value: (r) => `${r.acct_name} (${r.acct_id})`, sort: (r) => r.acct_name.toLowerCase() },
+    { key: "frequency", label: "Invoices", num: true, value: (r) => r.frequency.toLocaleString(), sort: (r) => r.frequency },
+  ];
 
   // Backend now matches each term against ANY column and ANDs the terms together,
   // so one box searches everything and the second refines. Empty terms list all.
@@ -54,7 +87,13 @@
     return () => clearTimeout(timer);
   });
 
-  const codingKey = (r: SearchResult) => `${r.vendor_name}|${r.company}|${r.dept_id}|${r.acct_id}`;
+  // Full compound identity for a coding row. The backend groups by
+  // company + dept + account (id AND name), and account ids are only unique
+  // *within* a company — so the key must include every one of those fields,
+  // or distinct rows collide and Svelte renders the wrong account. Joined with a
+  // control char (U+0001) that cannot appear in the data, unlike a "|" separator.
+  const codingKey = (r: SearchResult) =>
+    [r.vendor_name, r.company, r.dept_id, r.dept_name, r.acct_id, r.acct_name].join(String.fromCharCode(1));
 
   function toggle(key: string) {
     const next = new Set(expanded);
@@ -81,7 +120,8 @@
           .some((v) => v.toLowerCase().includes(q)),
       );
     }
-    const col = COLS.find((c) => c.key === sortKey) ?? COLS[4];
+    if (multiOnly) out = out.filter((r) => companyCount(r) > 1);
+    const col = COLS.find((c) => c.key === sortKey) ?? COLS[0];
     const dir = sortDir === "asc" ? 1 : -1;
     return [...out].sort((a, b) => {
       const av = col.sort(a);
@@ -92,12 +132,14 @@
 
   const totalInvoices = $derived(results.reduce((n, r) => n + r.frequency, 0));
   const capped = $derived(results.length >= 50);
+  const multiVendorCount = $derived([...vendorStats.values()].filter((s) => s.companies.size > 1).length);
 </script>
 
 <section>
   <p class="lead">
     Search across <strong>every field</strong> — vendor, company, department, account, description, or invoice #.
-    Use the second box to refine (both terms must match). No exact match? Try a shorter or partial term.
+    The <strong>Cos.</strong> column flags vendors invoiced to more than one company; sort by it or use
+    <strong>Multi-company only</strong> to audit coding. No exact match? Try a shorter or partial term.
   </p>
 
   <div class="search">
@@ -107,6 +149,15 @@
 
   <div class="toolbar">
     <input class="filter" placeholder="Filter these results…" bind:value={filter} />
+    <button
+      class="toggle"
+      class:on={multiOnly}
+      disabled={multiVendorCount === 0}
+      title="Show only vendors whose invoices are coded to more than one company"
+      onclick={() => (multiOnly = !multiOnly)}
+    >
+      Multi-company only{multiVendorCount ? ` (${multiVendorCount})` : ""}
+    </button>
     <div class="meta">
       {#if loading}
         <span>Searching…</span>
@@ -139,6 +190,7 @@
               <th
                 class:num={col.num}
                 class:sorted={sortKey === col.key}
+                title={col.title}
                 onclick={() => sortBy(col.key)}
               >
                 {col.label}
@@ -154,7 +206,7 @@
             <tr class="row" class:open class:alt={i % 2 === 1} onclick={() => toggle(key)}>
               <td class="expander">{row.descriptions.length ? (open ? "▾" : "▸") : ""}</td>
               {#each COLS as col}
-                <td class:num={col.num}>{col.value(row)}</td>
+                <td class:num={col.num} class:flag={col.flag?.(row)}>{col.value(row)}</td>
               {/each}
             </tr>
             {#if open}
@@ -206,6 +258,26 @@
   }
   .filter {
     flex: 1 1 220px;
+  }
+  .toggle {
+    flex: none;
+    height: var(--control-h);
+    padding: 0 12px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-default);
+    color: var(--ink-2);
+    font: var(--weight-semibold) var(--text-sm) var(--font-sans);
+    border-radius: var(--radius-sm);
+  }
+  .toggle:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+    filter: none;
+  }
+  .toggle.on {
+    background: var(--warning-50);
+    border-color: var(--warning-100);
+    color: var(--warning-700);
   }
   .meta {
     font-size: var(--text-sm);
@@ -284,6 +356,13 @@
     font-family: var(--font-mono);
     font-feature-settings: 'tnum' 1, 'lnum' 1;
     color: var(--ink-1);
+  }
+  /* Vendor coded across multiple companies — highlight the count cell.
+     Selector is specific enough to win over .row.alt / :hover / .open backgrounds. */
+  tbody .row td.flag {
+    color: var(--warning-700);
+    background: var(--warning-50);
+    font-weight: var(--weight-bold);
   }
   .row {
     cursor: pointer;
