@@ -1,0 +1,242 @@
+/* Cobblestone OS — Invoice Coder
+   Theme ported from the Cobblestone Fruit Co. ERP design system.
+   Primary UI face: Manrope. All numerals / IDs / tabular data: JetBrains Mono. */
+
+:root {
+  /* Type */
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --text-4xl: 38px;
+  --text-3xl: 30px;
+  --text-2xl: 22px;
+  --text-xl: 18px;
+  --text-lg: 15px;
+  --text-base: 14px;
+  --text-md: 13px;
+  --text-sm: 12.5px;
+  --text-xs: 11.5px;
+  --text-2xs: 10.5px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+
+  --tracking-caps: 0.12em;
+  --tracking-tight: -0.02em;
+
+  /* Palette — greens (brand) + citrus (accent) */
+  --brand: #3f6d51;
+  --brand-hover: #538766;
+  --brand-active: #335a43;
+  --accent: #eba64a;
+  --accent-hover: #d8923a;
+
+  --navy-700: #335a43;
+  --navy-600: #3f6d51;
+
+  /* Surfaces */
+  --canvas: #ffffff;
+  --bg-grad: linear-gradient(170deg, #ffffff 0%, #fbfdfc 60%, #f7faf8 100%);
+  --surface-card: #ffffff;
+  --surface-hover: #f6faf7;
+  --surface-sunken: #eef4f0;
+
+  /* Borders */
+  --border-subtle: #e7ece8;
+  --border-default: #d5ddd7;
+  --border-strong: #c3d0c7;
+  --border-focus: #538766;
+
+  /* Ink */
+  --ink-1: #1a241e;
+  --ink-2: #3a463f;
+  --ink-3: #5d6a62;
+  --ink-mut: #88938c;
+  --ink-dim: #b6beb8;
+
+  /* Status */
+  --success-500: #1c9462;
+  --success-50: #e2f4ec;
+  --success-100: #bce6d4;
+  --success-700: #0f6b40;
+  --warning-500: #c98a12;
+  --warning-50: #fbf0d6;
+  --warning-700: #6f480a;
+  --danger-500: #d8493a;
+  --danger-50: #fde8e5;
+  --danger-700: #8a2a20;
+  --info-500: #2f7db0;
+  --info-50: #e4f1f6;
+
+  /* ERP table tokens */
+  --erp-head: #e9edea;
+  --erp-alt: #f6f8f7;
+  --erp-line: #c9d0cc;
+  --erp-line-soft: #dde3df;
+
+  /* Radius */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Controls / effects */
+  --control-h: 32px;
+  --ring: 0 0 0 3px rgba(83, 135, 102, 0.3);
+  --shadow-xs: 0 1px 2px rgba(30, 60, 40, 0.05);
+  --shadow-sm: 0 4px 14px -8px rgba(30, 60, 40, 0.35);
+  --glow-brand: 0 4px 14px -3px rgba(63, 109, 81, 0.5);
+  --dur-base: 160ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- Legacy aliases used throughout the components ---- */
+  --text: var(--ink-3);
+  --text-h: var(--ink-1);
+  --bg: var(--canvas);
+  --border: var(--border-default);
+  --code-bg: var(--surface-sunken);
+  --accent-bg: #e7f1ea;
+  --accent-border: #c3d8cb;
+  --social-bg: var(--surface-hover);
+  --ok: var(--success-500);
+  --warn: var(--warning-500);
+  --bad: var(--danger-500);
+  --shadow: var(--shadow-sm);
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+
+  font: var(--weight-regular) var(--text-base) / 1.5 var(--font-sans);
+  color: var(--ink-2);
+  background: var(--canvas);
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-grad);
+  background-attachment: fixed;
+  color: var(--ink-2);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-sans);
+  color: var(--ink-1);
+  letter-spacing: var(--tracking-tight);
+}
+h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+}
+h2 {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+h3 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--brand);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* Numerals / identifiers / currency — mono, per the design system */
+.mono,
+.num {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+/* Form controls */
+input[type='text'],
+input:not([type]),
+input[type='file'] {
+  width: 100%;
+  box-sizing: border-box;
+  height: var(--control-h);
+  padding: 0 10px;
+  font: var(--weight-regular) var(--text-sm) var(--font-sans);
+  color: var(--ink-1);
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur-base), box-shadow var(--dur-base);
+}
+input[type='file'] {
+  height: auto;
+  padding: 6px 10px;
+}
+input::placeholder {
+  color: var(--ink-mut);
+}
+input:hover:not(:disabled):not(:focus) {
+  border-color: var(--border-strong);
+}
+input:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--ring);
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: var(--weight-semibold) var(--text-sm) var(--font-sans);
+  height: var(--control-h);
+  padding: 0 14px;
+  color: #fff;
+  background: var(--brand);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: filter var(--dur-base), background var(--dur-base), box-shadow var(--dur-base);
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+button:active:not(:disabled) {
+  filter: brightness(0.97);
+}
+button:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-sunken);
+  color: var(--ink-1);
+}
+
+.error {
+  color: var(--danger-500);
+}
